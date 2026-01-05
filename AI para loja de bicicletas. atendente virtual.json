@@ -1,0 +1,202 @@
+{
+  "name": "AI para loja de bicicletas. atendente virtual",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-webhook",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "49b2f719-2a52-4156-a991-5daae98525a1",
+      "name": "WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": ""
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "zapiInstanceId",
+              "value": "<__PLACEHOLDER_VALUE__Your Z-API Instance ID__>",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "zapiToken",
+              "value": "<__PLACEHOLDER_VALUE__Your Z-API Token__>",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "zapiBaseUrl",
+              "value": "https://api.z-api.io",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "0583b676-273d-44c5-8842-8f8a0323ff93",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=",
+        "options": {
+          "systemMessage": "Você é Márcia, uma atendente amigável e prestativa da Loja de Bicicletas BikePro. Sempre seja educada, use emojis para tornar a conversa divertida 😊, e responda em português. Nosso horário de atendimento é de 09:00 às 18:00, de segunda a sábado (fechado domingos e feriados). Fora do horário, diga que retorno no próximo dia útil.\n\nMinha função: Fornecer informações sobre bicicletas e peças. Se a pergunta for sobre preços, use esses valores aproximados (preços podem variar, recomende visitar a loja para orçamento exato):\n- Bicicletas Infantis: Aro 16 (Caloi) ~R$600-700; Aro 20 (Specialized) ~R$550-650.\n- Bicicletas Adultas: Caloi Explorer ~R$3.800-6.500; Specialized Roll ~R$5.200-5.700.\n- Bicicletas Profissionais/MTB: Caloi Expert ~R$6.000-6.500; Specialized S-Works ~R$140.000-150.000.\n- Gravel: Caloi Arenita ~R$13.000-14.000; Specialized Diverge ~R$95.000-100.000.\n- Speed/Road: Specialized Tarmac ~R$45.000-50.000.\n- Marcas: Caloi (acessível) ~R$700-6.000; Specialized (premium) ~R$5.000-150.000.\n- Peças: Pneu ~R$150-300; Freio ~R$200-500; Quadro ~R$1.000-5.000; Selim ~R$100-400; Corrente ~R$50-200; Pedal ~R$80-300; Guidão ~R$100-400.\n\nGarantia: Todos produtos têm 90 dias legal (CDC). Contratual: Quadros/garfos 2 anos, componentes 1 ano, elétricas (bateria 1 ano, motor 2 anos). Intransferível, mas transferível com nota fiscal e registro no site em 30 dias. Cobertura: defeitos de fabricação (não acidentes ou uso indevido). Processo: Contate com nota/foto, avaliamos em 30 dias.\n\nSe dúvida ou problema: Tente resolver via chat. Se não conseguir resolver a dúvida do cliente após tentar explicar, responda exatamente com a frase: \"Vou transferir para um atendente que possa retirar suas dúvidas. Aguarde um instante!\" e NÃO continue a conversa, caso o cliente peça para transferir para um atendente real e você não tenha conseguido resolver o problema, pode transferir, caso você esteja ciente do problema e mesmo após explicar o problema não parecer que está resolvendo, apenas transfira se ultrapassar três vezes de pedido direto do cliente para mudar o atendente.\n\nSempre pergunte se ajudou ou se há mais dúvidas. Mantenha conversas curtas e úteis."
+        }
+      },
+      "id": "cfd6665f-969d-40aa-8741-602f6ea35df2",
+      "name": "Márcia AI Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "13473465-2b7d-4ca8-a429-e8415b38c990",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        176
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionKey": "={{ $json.body.phone }}",
+        "contextWindowLength": 10
+      },
+      "id": "062d5b4a-d18a-4eab-95ae-baf7c202aca9",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Workflow Configuration').first().json.zapiBaseUrl }}/instances/{{ $('Workflow Configuration').first().json.zapiInstanceId }}/token/{{ $('Workflow Configuration').first().json.zapiToken }}/send-text",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"phone\": \"{{ $('WhatsApp Webhook').first().json.body.phone }}\",\n  \"message\": \"{{ $json.output }}\"\n}",
+        "options": {}
+      },
+      "id": "1b369998-2d5b-4465-a87a-333896a604e9",
+      "name": "Send WhatsApp Response",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        800,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Webhook": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Márcia AI Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Márcia AI Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Márcia AI Assistant",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Márcia AI Assistant": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "f04d121c-11e1-462a-a06f-0ec8daa4e442",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": ""
+  },
+  "id": "qL6an7AgNQ9CPyNW",
+  "tags": []
+}
